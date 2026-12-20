@@ -6,7 +6,6 @@ mod server;
 mod config;
 mod ctrlc;
 
-
 #[tokio::main]
 async fn main() {
     // config
