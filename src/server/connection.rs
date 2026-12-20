@@ -1,12 +1,12 @@
 use std::ops::{Deref, DerefMut};
 
-use common_server::{Connection, ConnectionStatus, NewConnection, ServerHandle};
+use common_server::{ConnectionStatus, ServerHandle};
 
-pub struct MyConnection<H> {
+pub struct Connection<H> {
     status: ConnectionStatus<H>,
 }
 
-impl<H: ServerHandle> Connection<H> for MyConnection<H> {
+impl<H: ServerHandle> common_server::Connection<H> for Connection<H> {
     type TakeError = ();
 
     fn status(&self) -> impl Deref<Target = ConnectionStatus<H>> {
@@ -23,18 +23,18 @@ impl<H: ServerHandle> Connection<H> for MyConnection<H> {
     }
 }
 
-pub struct MyNewConnection {}
+pub struct NewConnection {}
 
-impl NewConnection for MyNewConnection {
+impl common_server::NewConnection for NewConnection {
     type Error = ();
 
-    type Output<H: ServerHandle> = MyConnection<H>;
+    type Output<H: ServerHandle> = Connection<H>;
 
-    fn new<H: ServerHandle>(
+    async fn new<H: ServerHandle>(
         kind: u32,
         status: ConnectionStatus<H>,
     ) -> Result<Self::Output<H>, Self::Error> {
         println!("New connection of type {kind}");
-        Ok(MyConnection { status })
+        Ok(Connection { status })
     }
 }

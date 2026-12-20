@@ -15,7 +15,7 @@ mod connection;
 mod socket;
 // alias to these implementations
 pub type Server = common_server::Server<
-    connection::MyNewConnection,
+    connection::NewConnection,
     socket::UdpSocket,
     cipher::Aes256,
     cipher::Crc,
