@@ -37,13 +37,17 @@ impl cipher::AesDecrypt for Aes256Dec {
     }
 }
 
-pub struct Crc(crc::Crc<u32>);
+#[derive(Clone)]
+pub struct Crc(&'static crc::Crc<u32>);
 
 impl Crc {
-    pub const CRC: Self = Crc(crc::Crc::<u32>::new(&crc::CRC_32_BZIP2));
+    pub const CRC: Self = {
+        const CRC: crc::Crc::<u32> = crc::Crc::<u32>::new(&crc::CRC_32_BZIP2);
+        Self(&CRC)
+    };
 }
 
-impl cipher::Crc for &Crc {
+impl cipher::Crc for Crc {
     fn get(&mut self, data: &[u8]) -> u32 {
         self.0.checksum(data)
     }

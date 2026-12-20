@@ -1,6 +1,6 @@
 pub struct UdpSocket(pub tokio::net::UdpSocket);
 
-impl common::io::TakePacket for &UdpSocket {
+impl common::io::TakePacket for UdpSocket {
     type Error = std::io::Error;
 
     async fn take(&self, to: std::net::Ipv4Addr, data: &[u8]) -> Result<(), Self::Error> {
