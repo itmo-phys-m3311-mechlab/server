@@ -9,10 +9,11 @@ use tokio::net::UdpSocket;
 
 use crate::{config, ctrlc::CtrlC};
 
+// implementation of traits from `common` crate
 mod cipher;
 mod connection;
 mod socket;
-
+// alias to these implementations
 pub type Server = common_server::Server<
     connection::MyNewConnection,
     socket::UdpSocket,
@@ -71,27 +72,28 @@ fn discover(server: Arc<Server>, cancel: CtrlC, interval: Duration) {
 
 fn listen(server: Arc<Server>, cancel: CtrlC, socket: SocketAddrV4) {
     tokio::spawn(async move {
-        let mut buf = Box::new([0; 2048]);
+        // MTU is usually around 1500, so 4096 is more than enough
+        let mut buf = Box::new([0; 4096]);
         loop {
             let recv = tokio::select! {
                 recv = server.send.0.recv_from(buf.as_mut_slice()) => recv,
                 _ = cancel.wait() => break,
             };
-            match recv {
-                Err(e) => warn!(target: "server::listen", "Couldn't read packet: {e}"),
-                Ok((len, from)) => {
-                    let SocketAddr::V4(from) = from else {
-                        panic!("Non V4 source on V4 socket");
-                    };
-                    if from.ip() == socket.ip() {
-                        // don't handle our own packets
-                        continue;
-                    }
-                    if let Err(e) = server.take(*from.ip(), &mut buf[..len]).await {
-                        warn!(target: "server::listen", "Couldn't take packet: {e:?}")
-                    };
+            let (len, from) = match recv {
+                Ok((len, SocketAddr::V4(from))) => (len, from),
+                Ok((_, _)) => panic!("Non-V4 source on V4 socket"),
+                Err(e) => {
+                    warn!(target: "server::listen", "Couldn't read packet: {e}");
+                    continue;
                 }
+            };
+            if from.ip() == socket.ip() {
+                // don't handle our own packets
+                continue;
             }
+            if let Err(e) = server.take(*from.ip(), &mut buf[..len]).await {
+                warn!(target: "server::listen", "Couldn't take packet: {e:?}")
+            };
         }
     });
 }
