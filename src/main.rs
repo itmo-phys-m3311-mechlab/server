@@ -26,7 +26,7 @@ async fn main() {
     let ctrl_c = CtrlC::new();
 
     // server
-    let Some(server) = server::init(&config, ctrl_c.clone()).await else {
+    let Some(_server) = server::init(&config, ctrl_c.clone()).await else {
         return;
     };
     info!(target: "main", "Server ready");
