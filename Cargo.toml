@@ -5,9 +5,9 @@ edition = "2024"
 
 [dependencies]
 aes = "0.9.4"
-common = { git = "https://github.com/itmo-phys-m3311-mechlab/common", rev = "f16a939" }
-common-server = { git = "https://github.com/itmo-phys-m3311-mechlab/common", rev = "f16a939" }
-mechanic-rail-server = { git = "https://github.com/itmo-phys-m3311-mechlab/mechanic-rail", rev = "facec52" }
+common = { git = "https://github.com/itmo-phys-m3311-mechlab/common", rev = "64c5d2c" }
+common-server = { git = "https://github.com/itmo-phys-m3311-mechlab/common", rev = "64c5d2c" }
+mechanic-rail-server = { git = "https://github.com/itmo-phys-m3311-mechlab/mechanic-rail", rev = "c4a10c0" }
 crc = "3.4.0"
 env_logger = "0.11.13"
 hex = { version = "0.4.3", features = ["serde"] }

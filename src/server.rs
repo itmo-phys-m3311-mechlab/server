@@ -15,7 +15,7 @@ mod connection;
 mod socket;
 // alias to these implementations
 pub type Server = common_server::Server<
-    connection::NewConnection,
+    connection::NewManager,
     socket::UdpSocket,
     cipher::Aes256,
     cipher::Crc,
@@ -43,7 +43,7 @@ pub async fn init(config: &config::Config, cancel: CtrlC) -> Option<Arc<Server>>
 
     let server = Arc::new(Server::new(
         socket::UdpSocket(recv),
-        connection::NewConnection,
+        connection::NewManager,
         cipher::Aes256::new(key),
         || cipher::Crc::CRC,
     ));
