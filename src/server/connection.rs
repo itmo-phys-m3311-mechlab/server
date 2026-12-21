@@ -2,31 +2,50 @@ use std::ops::{Deref, DerefMut};
 
 use common_server::{ConnectionStatus, ServerHandle};
 
-pub struct Connection<H> {
-    status: ConnectionStatus<H>,
+pub enum Connection<H: ServerHandle> {
+    MechanicRail(mechanic_rail_server::Connection<H>),
+}
+
+#[derive(Debug)]
+pub enum TakeError {
+    MechanicRail(mechanic_rail_server::TakeError),
 }
 
 impl<H: ServerHandle> common_server::Connection<H> for Connection<H> {
-    type TakeError = ();
+    type TakeError = TakeError;
 
     fn status(&self) -> impl Deref<Target = ConnectionStatus<H>> {
-        &self.status
+        match self {
+            Connection::MechanicRail(this) => this.status(),
+        }
     }
 
     fn status_mut(&mut self) -> impl DerefMut<Target = ConnectionStatus<H>> {
-        &mut self.status
+        match self {
+            Connection::MechanicRail(this) => this.status_mut(),
+        }
     }
 
     async fn take(&self, kind: u32, data: &mut [u8]) -> Result<(), Self::TakeError> {
-        println!("Packet of type {kind}: {data:?}");
-        Ok(())
+        match self {
+            Connection::MechanicRail(this) => {
+                this.take(kind, data).await.map_err(TakeError::MechanicRail)
+            }
+        }
     }
+}
+
+#[derive(Debug)]
+#[allow(unused)]
+pub enum NewError {
+    UnknownKind(u32),
+    MechanicRail(mechanic_rail_server::NewError),
 }
 
 pub struct NewConnection;
 
 impl common_server::NewConnection for NewConnection {
-    type Error<H: ServerHandle> = ();
+    type Error<H: ServerHandle> = NewError;
 
     type Output<H: ServerHandle> = Connection<H>;
 
@@ -35,7 +54,12 @@ impl common_server::NewConnection for NewConnection {
         kind: u32,
         status: ConnectionStatus<H>,
     ) -> Result<Self::Output<H>, Self::Error<H>> {
-        println!("New connection of type {kind}");
-        Ok(Connection { status })
+        match kind {
+            mechanic_rail_server::KIND => mechanic_rail_server::Connection::new(status)
+                .await
+                .map(Connection::MechanicRail)
+                .map_err(NewError::MechanicRail),
+            _ => Err(NewError::UnknownKind(kind)),
+        }
     }
 }
