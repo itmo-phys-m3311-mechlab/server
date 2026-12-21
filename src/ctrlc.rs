@@ -15,7 +15,7 @@ impl CtrlC {
                 .await
                 .expect("Ctrl+C handler failed");
 
-            warn!(target: "ctrlc", "Received interrupt, shutting down");
+            warn!("Received interrupt");
 
             handler
                 .set(())

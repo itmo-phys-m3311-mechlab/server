@@ -2,9 +2,9 @@ use log::{debug, info};
 
 use crate::ctrlc::CtrlC;
 
-mod server;
 mod config;
 mod ctrlc;
+mod server;
 
 #[tokio::main]
 async fn main() {
@@ -20,8 +20,9 @@ async fn main() {
         builder.filter_module(module, *level);
     }
     builder.init();
-    debug!(target: "main", "Logger set up");
-    debug!(target: "main", "Config is {:?}", config);
+    defmt2log::init_from_current_exe();
+    debug!("Logger set up");
+    debug!("Config is {:?}", config);
 
     let ctrl_c = CtrlC::new();
 
@@ -29,9 +30,9 @@ async fn main() {
     let Some(_server) = server::init(&config, ctrl_c.clone()).await else {
         return;
     };
-    info!(target: "main", "Server ready");
+    info!("Server ready");
 
     // done
     ctrl_c.wait().await;
-    info!(target: "main", "Shutting down...");
+    info!("Shutting down...");
 }

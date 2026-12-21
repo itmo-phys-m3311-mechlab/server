@@ -6,7 +6,7 @@ pub enum Connection<H: ServerHandle> {
     MechanicRail(mechanic_rail_server::Connection<H>),
 }
 
-#[derive(Debug)]
+#[derive(Debug, defmt::Format)]
 pub enum TakeError {
     MechanicRail(mechanic_rail_server::TakeError),
 }
@@ -35,7 +35,7 @@ impl<H: ServerHandle> common_server::Connection<H> for Connection<H> {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, defmt::Format)]
 #[allow(unused)]
 pub enum NewError {
     UnknownKind(u32),

@@ -32,12 +32,12 @@ pub async fn init(config: &config::Config, cancel: CtrlC) -> Option<Arc<Server>>
     let recv = match UdpSocket::bind(socket).await {
         Ok(ok) => ok,
         Err(e) => {
-            error!(target: "server", "Could not bind to device network: {}", e);
+            error!("Could not bind to device network: {}", e);
             return None;
         }
     };
     if let Err(e) = recv.set_broadcast(true) {
-        error!(target: "server", "Network does not support broadcast: {}", e);
+        error!("Network does not support broadcast: {}", e);
         return None;
     }
 
@@ -58,9 +58,9 @@ fn discover(server: Arc<Server>, cancel: CtrlC, interval: Duration) {
     tokio::spawn(async move {
         loop {
             let discover = async {
-                debug!(target: "server::discover", "Sending a discovery");
+                debug!("Sending a discovery");
                 if let Err(e) = server.discover().await {
-                    warn!(target: "server::discover", "Couldn't send a discovery: {e}");
+                    warn!("Couldn't send a discovery: {e}");
                 }
             };
             tokio::select! {
@@ -84,7 +84,7 @@ fn listen(server: Arc<Server>, cancel: CtrlC, socket: SocketAddrV4) {
                 Ok((len, SocketAddr::V4(from))) => (len, from),
                 Ok((_, _)) => panic!("Non-V4 source on V4 socket"),
                 Err(e) => {
-                    warn!(target: "server::listen", "Couldn't read packet: {e}");
+                    warn!("Couldn't read packet: {e}");
                     continue;
                 }
             };
@@ -93,7 +93,7 @@ fn listen(server: Arc<Server>, cancel: CtrlC, socket: SocketAddrV4) {
                 continue;
             }
             if let Err(e) = server.take(*from.ip(), &mut buf[..len]).await {
-                warn!(target: "server::listen", "Couldn't take packet: {e:?}")
+                warn!("Couldn't take packet: {e:?}")
             };
         }
     });
