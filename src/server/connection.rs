@@ -23,7 +23,7 @@ impl<H: ServerHandle> common_server::Connection<H> for Connection<H> {
     }
 }
 
-pub struct NewConnection {}
+pub struct NewConnection;
 
 impl common_server::NewConnection for NewConnection {
     type Error = ();
@@ -31,6 +31,7 @@ impl common_server::NewConnection for NewConnection {
     type Output<H: ServerHandle> = Connection<H>;
 
     async fn new<H: ServerHandle>(
+        &self,
         kind: u32,
         status: ConnectionStatus<H>,
     ) -> Result<Self::Output<H>, Self::Error> {

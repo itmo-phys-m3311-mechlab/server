@@ -43,6 +43,7 @@ pub async fn init(config: &config::Config, cancel: CtrlC) -> Option<Arc<Server>>
 
     let server = Arc::new(Server::new(
         socket::UdpSocket(recv),
+        connection::NewConnection,
         cipher::Aes256::new(key),
         || cipher::Crc::CRC,
     ));
