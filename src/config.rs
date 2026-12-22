@@ -1,4 +1,4 @@
-use std::{collections::HashMap, time::Duration};
+use std::{collections::HashMap, net::{Ipv4Addr, SocketAddr}, path::Path, time::Duration};
 
 use serde::Deserialize;
 
@@ -9,6 +9,8 @@ pub struct Config {
     pub device: DeviceConfig,
     /// Logging configuration.
     pub log: LogConfig,
+    /// Web configuraion.
+    pub web: WebConfig,
 }
 
 #[derive(Deserialize, Debug)]
@@ -29,4 +31,14 @@ pub struct LogConfig {
     pub level: log::LevelFilter,
     /// Logging levels for specific modules.
     pub levels: Option<HashMap<Box<str>, log::LevelFilter>>,
+}
+
+#[derive(Deserialize, Debug)]
+pub struct WebConfig {
+    /// Prefix to API requests.
+    pub api_prefix: Box<str>,
+    /// Path to web catalogue.
+    pub web_root: Box<Path>,
+    /// Endpoint to listen web requests on.
+    pub endpoint: SocketAddr,
 }

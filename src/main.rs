@@ -5,6 +5,7 @@ use crate::ctrlc::CtrlC;
 mod config;
 mod ctrlc;
 mod server;
+mod web;
 
 #[tokio::main]
 async fn main() {
@@ -27,10 +28,12 @@ async fn main() {
     let ctrl_c = CtrlC::new();
 
     // server
-    let Some(_server) = server::init(&config, ctrl_c.clone()).await else {
+    let Some(server) = server::init(&config, ctrl_c.clone()).await else {
         return;
     };
     info!("Server ready");
+
+    tokio::spawn(web::server(config.web, server));
 
     // done
     ctrl_c.wait().await;
