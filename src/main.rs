@@ -7,6 +7,21 @@ mod ctrlc;
 mod server;
 mod web;
 
+#[cfg(not(target_os = "linux"))]
+mod discard_defmt {
+    #[defmt::global_logger]
+    struct Logger;
+    defmt::timestamp!("");
+
+    // SAFETY: The logger discards all frames and has no shared state.
+    unsafe impl defmt::Logger for Logger {
+        fn acquire() {}
+        unsafe fn flush() {}
+        unsafe fn release() {}
+        unsafe fn write(_: &[u8]) {}
+    }
+}
+
 #[tokio::main]
 async fn main() {
     // config
@@ -21,6 +36,7 @@ async fn main() {
         builder.filter_module(module, *level);
     }
     builder.init();
+    #[cfg(target_os = "linux")]
     defmt2log::init_from_current_exe();
     debug!("Logger set up");
     debug!("Config is {:?}", config);
@@ -31,11 +47,9 @@ async fn main() {
     let Some(server) = server::init(&config, ctrl_c.clone()).await else {
         return;
     };
-    info!("Server ready");
-
-    tokio::spawn(web::server(config.web, server));
-
-    // done
-    ctrl_c.wait().await;
+    tokio::select! {
+        _ = web::server(config.web, server) => (),
+        _ = ctrl_c.wait() => (),
+    }
     info!("Shutting down...");
 }
