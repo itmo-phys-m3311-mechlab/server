@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::{
     Json, Router,
-    http::StatusCode,
+    http::{Method, StatusCode},
     routing::{get, post},
 };
 use serde::Serialize;
@@ -13,11 +13,12 @@ use crate::{config::WebConfig, server::Server};
 pub async fn server(config: WebConfig, server: Arc<Server>) {
     let app = Router::new()
         .nest(&config.api_prefix, api_router(server))
-        .nest_service("/", ServeDir::new(config.web_root));
+        .fallback_service(ServeDir::new(config.web_root));
 
     let listener = tokio::net::TcpListener::bind(config.endpoint)
         .await
         .unwrap();
+    log::info!("Server ready");
     axum::serve(listener, app).await.unwrap();
 }
 
@@ -50,24 +51,19 @@ fn api_router(server: Arc<Server>) -> Router {
         )
         .route(
             "/data",
-            get(async move || {
+            get(async move |method: Method| {
                 let connections = data.manager.mechanic_rail.connections().await;
                 let Some(x) = connections.first_key_value() else {
                     return (StatusCode::INTERNAL_SERVER_ERROR, Json(Vec::new()));
                 };
                 let mut data = x.1.data();
-                let updates = std::mem::replace(&mut data.updates, Vec::new());
                 let Some(settings) = data.settings.as_ref() else {
                     return (StatusCode::INTERNAL_SERVER_ERROR, Json(Vec::new()));
                 };
 
                 let mut reply = Vec::<DataEntry>::new();
-                for update in updates {
-                    let Some(info) = settings
-                        .sensors
-                        .iter()
-                        .find(|s| s.object == update.sensor.get() as u8)
-                    else {
+                for update in &data.updates {
+                    let Some(info) = settings.sensors.get(usize::from(update.sensor.get())) else {
                         continue;
                     };
                     reply.push(DataEntry {
@@ -75,6 +71,9 @@ fn api_router(server: Arc<Server>) -> Router {
                         object: info.object,
                         position: info.position.get() as f64 / 1_000_000.0,
                     });
+                }
+                if method == Method::GET {
+                    data.updates.clear();
                 }
 
                 (StatusCode::OK, Json(reply))
