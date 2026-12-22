@@ -1,5 +1,5 @@
 use std::{
-    net::{SocketAddr, SocketAddrV4},
+    net::{Ipv4Addr, SocketAddr},
     sync::Arc,
     time::Duration,
 };
@@ -25,11 +25,11 @@ pub type Server = common_server::Server<
 pub async fn init(config: &config::Config, cancel: CtrlC) -> Option<Arc<Server>> {
     let config::DeviceConfig {
         key,
-        socket,
+        port,
         interval,
     } = config.device;
 
-    let recv = match UdpSocket::bind(socket).await {
+    let recv = match UdpSocket::bind((Ipv4Addr::UNSPECIFIED, port)).await {
         Ok(ok) => ok,
         Err(e) => {
             error!("Could not bind to device network: {}", e);
@@ -49,7 +49,7 @@ pub async fn init(config: &config::Config, cancel: CtrlC) -> Option<Arc<Server>>
     ));
 
     discover(server.clone(), cancel.clone(), interval);
-    listen(server.clone(), cancel.clone(), socket);
+    listen(server.clone(), cancel.clone());
 
     Some(server)
 }
@@ -71,7 +71,7 @@ fn discover(server: Arc<Server>, cancel: CtrlC, interval: Duration) {
     });
 }
 
-fn listen(server: Arc<Server>, cancel: CtrlC, socket: SocketAddrV4) {
+fn listen(server: Arc<Server>, cancel: CtrlC) {
     tokio::spawn(async move {
         // MTU is usually around 1500, so 4096 is more than enough
         let mut buf = Box::new([0; 4096]);
@@ -88,10 +88,7 @@ fn listen(server: Arc<Server>, cancel: CtrlC, socket: SocketAddrV4) {
                     continue;
                 }
             };
-            if from.ip() == socket.ip() {
-                // don't handle our own packets
-                continue;
-            }
+            // TODO: don't handle our own packets
             if let Err(e) = server.take(*from.ip(), &mut buf[..len]).await {
                 warn!("Couldn't take packet: {e:?}")
             };

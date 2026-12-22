@@ -1,4 +1,4 @@
-use std::{collections::HashMap, net::SocketAddrV4, time::Duration};
+use std::{collections::HashMap, time::Duration};
 
 use serde::Deserialize;
 
@@ -16,8 +16,8 @@ pub struct DeviceConfig {
     /// Packet encryption key.
     #[serde(with = "hex::serde")]
     pub key: [u8; 32],
-    /// Endpoint to listen for devices. Port is also used to send data back.
-    pub socket: SocketAddrV4,
+    /// Port to communicate with.
+    pub port: u16,
     /// Interval between disvover packets.
     #[serde(with = "humantime_serde")]
     pub interval: Duration,
